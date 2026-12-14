@@ -1,0 +1,17 @@
+name: Blog'a gönder
+on:
+  push:
+    branches: [main]
+    paths: ['index.json', 'yazilar/**']
+  workflow_dispatch:
+jobs:
+  tetikle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Siteye yeni yazıları almasını söyle
+        run: |
+          sleep 20
+          for i in 1 2 3; do
+            curl -sS -m 120 -X POST -A "analitik-blog-yayin" https://analitikulasim.com/blog/wp-json/analitik-yayin/v1/sync && break
+            sleep 40
+          done
