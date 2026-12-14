@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Analitik Blog Yayın
  * Description: GitHub'daki ASE-TR/analitik-blog-yayin deposundaki yeni yazıları alır ve yayınlar (kapak, kategori, Polylang dili, Yoast alanları). Şifre/token kullanmaz; yalnız sabit herkese açık depoyu okur.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Analitik
  */
 if (!defined('ABSPATH')) exit;
@@ -143,9 +143,14 @@ add_action('admin_menu', function () {
         if (isset($_POST['ay_now']) && check_admin_referer('ay_now')) {
             echo '<div class="notice notice-info"><p>Sonuç: ' . esc_html(ay_sync()) . '</p></div>';
         }
+        if (isset($_POST['ay_in']) && check_admin_referer('ay_now')) {
+            $ids = get_posts(['post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 40, 'fields' => 'ids', 'lang' => '']);
+            ay_indexnow(array_map('get_permalink', $ids));
+            echo '<div class="notice notice-info"><p>IndexNow: ' . count($ids) . ' yazı bildirildi.</p></div>';
+        }
         echo '<div class="wrap"><h1>Blog Yayın</h1><p>Depo: ASE-TR/analitik-blog-yayin. Saatlik ve her GitHub gönderiminde kontrol edilir.</p>';
         echo '<form method="post">'; wp_nonce_field('ay_now');
-        echo '<p><button class="button button-primary" name="ay_now" value="1">Şimdi kontrol et</button></p></form>';
+        echo '<p><button class="button button-primary" name="ay_now" value="1">Şimdi kontrol et</button> <button class="button" name="ay_in" value="1">Tüm yazıları arama motorlarına bildir (IndexNow)</button></p></form>';
         echo '<h2>Kayıt</h2><pre>' . esc_html(implode("\n", get_option(AY_LOG, []))) . '</pre></div>';
     });
 });
@@ -175,10 +180,16 @@ function ay_indexnow($urls) {
     ]);
     ay_log('IndexNow ' . count($urls) . ' adres: ' . (is_wp_error($r) ? $r->get_error_message() : wp_remote_retrieve_response_code($r)));
 }
-// Elle yayınlanan ya da güncellenen yazılar da bildirilsin
+// Yayınlanan ya da güncellenen yazılar sayfa isteği bitince bildirilir
+$GLOBALS['ay_in_queue'] = [];
 add_action('transition_post_status', function ($new, $old, $post) {
     if ($new === 'publish' && $post->post_type === 'post' && !wp_is_post_revision($post)) {
-        if (!did_action('ay_in_' . $post->ID)) { do_action('ay_in_' . $post->ID); wp_schedule_single_event(time() + 30, 'ay_in_single', [$post->ID]); }
+        $GLOBALS['ay_in_queue'][$post->ID] = 1;
     }
 }, 10, 3);
-add_action('ay_in_single', function ($id) { ay_indexnow([get_permalink($id)]); });
+add_action('shutdown', function () {
+    if (empty($GLOBALS['ay_in_queue'])) return;
+    $ids = array_keys($GLOBALS['ay_in_queue']); $GLOBALS['ay_in_queue'] = [];
+    if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+    ay_indexnow(array_map('get_permalink', $ids));
+});
