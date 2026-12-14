@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Analitik Blog Yayın
  * Description: GitHub'daki ASE-TR/analitik-blog-yayin deposundaki yeni yazıları alır ve yayınlar (kapak, kategori, Polylang dili, Yoast alanları). Şifre/token kullanmaz; yalnız sabit herkese açık depoyu okur.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Analitik
  */
 if (!defined('ABSPATH')) exit;
@@ -149,3 +149,36 @@ add_action('admin_menu', function () {
         echo '<h2>Kayıt</h2><pre>' . esc_html(implode("\n", get_option(AY_LOG, []))) . '</pre></div>';
     });
 });
+
+// IndexNow: Bing (Copilot, ChatGPT arama), Yandex, Seznam, Naver yeni adresi hemen öğrenir.
+function ay_in_key() {
+    $k = get_option('analitik_indexnow_key');
+    if (!$k) { $k = wp_generate_password(32, false, false); update_option('analitik_indexnow_key', strtolower($k)); $k = strtolower($k); }
+    return $k;
+}
+add_action('init', function () {
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if ($path && preg_match('~/indexnow-key\.txt$~', $path)) {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo ay_in_key(); exit;
+    }
+}, 0);
+function ay_indexnow($urls) {
+    $urls = array_values(array_filter($urls));
+    if (!$urls) return;
+    $host = parse_url(home_url(), PHP_URL_HOST);
+    $r = wp_remote_post('https://api.indexnow.org/indexnow', [
+        'timeout' => 20,
+        'headers' => ['Content-Type' => 'application/json; charset=utf-8'],
+        'body' => wp_json_encode(['host' => $host, 'key' => ay_in_key(),
+            'keyLocation' => home_url('/indexnow-key.txt'), 'urlList' => $urls]),
+    ]);
+    ay_log('IndexNow ' . count($urls) . ' adres: ' . (is_wp_error($r) ? $r->get_error_message() : wp_remote_retrieve_response_code($r)));
+}
+// Elle yayınlanan ya da güncellenen yazılar da bildirilsin
+add_action('transition_post_status', function ($new, $old, $post) {
+    if ($new === 'publish' && $post->post_type === 'post' && !wp_is_post_revision($post)) {
+        if (!did_action('ay_in_' . $post->ID)) { do_action('ay_in_' . $post->ID); wp_schedule_single_event(time() + 30, 'ay_in_single', [$post->ID]); }
+    }
+}, 10, 3);
+add_action('ay_in_single', function ($id) { ay_indexnow([get_permalink($id)]); });

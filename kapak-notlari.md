@@ -1,0 +1,21 @@
+# Kapak tekmil kaydı
+
+Kural (Ahmet, 14.12.2026): Her yeni yazıda kapak kalite ve tasarımda bir adım daha iyi olsun.
+Şablonun kimliği korunur: beyaz perdeli fotoğraf, üstte ortada camgöbeği→lacivert gradyanlı logo kutusu,
+ortada Barlow Bold Italic siyah başlık, sol altta aynı gradyanlı kategori etiketi. Emoji, krem/terrakota,
+sol kenarlıklı kutu yok. Kişi/kadın/tören fotoğrafı yok.
+
+Her seferinde TEK, ölçülü bir iyileştirme yap; önceki kapakla yan yana bak; daha iyi değilse geri al.
+
+Fikir havuzu (sırayla ya da gerekene göre):
+- Başlık satırlarını dengeli böl (son satır tek kelime kalmasın)
+- Başlık arkasına çok hafif, geniş beyaz parıltı (okunurluk)
+- Fotoğrafta konu yerine göre kırpma odağı (yazi.json'a "kapak_odak": "ust|orta|alt")
+- Perde yoğunluğunu fotoğraf parlaklığına göre otomatik ayarla
+- Etiket ve logo kutusuna çok ince gölge
+- Başlıkta kilit kelimeyi lacivert (#024EAE) yap
+- 2x çözünürlükte çizip küçült (daha keskin kenar), JPEG kalitesini dosya boyutuyla dengele
+- Alt kenarda ince gradyan çizgi
+
+## Kayıt
+- 2026-12-14 · v1: kapak.py (1440×810, JPEG 0.88, 4× örneklenmiş yuvarlak köşeler, etiket metni ölçüye göre ortalı).
