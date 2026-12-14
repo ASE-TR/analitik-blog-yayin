@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Analitik Blog Yayın
  * Description: GitHub'daki ASE-TR/analitik-blog-yayin deposundaki yeni yazıları alır ve yayınlar (kapak, kategori, Polylang dili, Yoast alanları). Şifre/token kullanmaz; yalnız sabit herkese açık depoyu okur.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: Analitik
  */
 if (!defined('ABSPATH')) exit;
@@ -193,3 +193,40 @@ add_action('shutdown', function () {
     if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
     ay_indexnow(array_map('get_permalink', $ids));
 });
+
+// Google Analytics 4 (G-9YB3HJQ0WL), onay modu ile. Giriş yapmış kullanıcılar (Ahmet) sayılmaz.
+const AY_GA = 'G-9YB3HJQ0WL';
+add_action('wp_head', function () {
+    if (is_user_logged_in() || is_admin()) return;
+    ?>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+var ayC=null;try{ayC=localStorage.getItem('ay_cerez');}catch(e){}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:ayC==='evet'?'granted':'denied'});
+gtag('js',new Date());gtag('config','<?php echo AY_GA; ?>',{anonymize_ip:true});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo AY_GA; ?>"></script>
+<?php
+}, 1);
+add_action('wp_footer', function () {
+    if (is_user_logged_in() || is_admin()) return;
+    $en = function_exists('pll_current_language') && pll_current_language() === 'en';
+    $t  = $en ? 'We use cookies to measure visits. No advertising cookies.' : 'Ziyaretleri ölçmek için çerez kullanıyoruz. Reklam çerezi yok.';
+    $ok = $en ? 'Accept' : 'Kabul et';
+    $no = $en ? 'Decline' : 'Reddet';
+    ?>
+<div id="ay-cerez" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#0b1f3a;color:#fff;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
+<span><?php echo esc_html($t); ?></span>
+<button type="button" data-v="evet" style="background:#00875A;color:#fff;border:0;padding:7px 16px;cursor:pointer;font:inherit"><?php echo esc_html($ok); ?></button>
+<button type="button" data-v="hayir" style="background:transparent;color:#fff;border:1px solid #fff;padding:6px 15px;cursor:pointer;font:inherit"><?php echo esc_html($no); ?></button>
+</div>
+<script>
+(function(){var b=document.getElementById('ay-cerez'),v=null;try{v=localStorage.getItem('ay_cerez');}catch(e){}
+if(!v){b.hidden=false;b.style.display='flex';}else{b.style.display='none';}
+b.addEventListener('click',function(e){var x=e.target.getAttribute('data-v');if(!x)return;
+try{localStorage.setItem('ay_cerez',x);}catch(e){}
+if(x==='evet'&&window.gtag)gtag('consent','update',{analytics_storage:'granted'});
+b.style.display='none';});})();
+</script>
+<?php
+}, 99);
