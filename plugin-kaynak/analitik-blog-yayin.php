@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Analitik Blog Yayın
  * Description: GitHub'daki ASE-TR/analitik-blog-yayin deposundaki yeni yazıları alır ve yayınlar (kapak, kategori, Polylang dili, Yoast alanları). Şifre/token kullanmaz; yalnız sabit herkese açık depoyu okur.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: Analitik
  */
 if (!defined('ABSPATH')) exit;
@@ -230,3 +230,29 @@ b.style.display='none';});})();
 </script>
 <?php
 }, 99);
+
+// Güvenlik başlıkları (yalnız blog)
+add_action('send_headers', function () {
+    if (headers_sent()) return;
+    header('Strict-Transport-Security: max-age=31536000');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+});
+// Kullanıcı adı taramasını kapat (?author=N ve yazar arşivi)
+add_action('template_redirect', function () {
+    if (is_admin()) return;
+    if (isset($_GET['author']) || is_author()) { wp_safe_redirect(home_url('/'), 301); exit; }
+}, 1);
+add_filter('author_link', function () { return home_url('/'); });
+// Sürümü ele veren dosyalar: readme.html ve license.txt (WordPress güncellemesi geri getirirse yine kaldırılır)
+function ay_surum_dosyalari() {
+    foreach (['readme.html', 'license.txt', 'wp-config-sample.php'] as $f) {
+        $p = ABSPATH . $f; if (file_exists($p)) @unlink($p);
+    }
+}
+add_action('admin_init', function () { if (!get_transient('ay_sd')) { ay_surum_dosyalari(); set_transient('ay_sd', 1, DAY_IN_SECONDS); } });
+add_action('upgrader_process_complete', 'ay_surum_dosyalari', 99);
+remove_action('wp_head', 'wp_generator');
+add_filter('the_generator', '__return_empty_string');
