@@ -45,6 +45,13 @@ def make(foto, title, label, out):
         if (len(lines) <= 4 and all(d.textlength(l, font=f) <= 1200 for l in lines)) or size <= 50: break
         size -= 4
     lhh = int(size * 1.25); top = 245 + (480 - lhh * len(lines)) // 2
+    # v2: başlığın arkasına geniş, yumuşak beyaz parıltı (fotoğraf dokusu harflerle yarışmasın)
+    glow = Image.new("L", (W, H), 0); gd = ImageDraw.Draw(glow)
+    for i, l in enumerate(lines):
+        gd.text(((W - d.textlength(l, font=f)) / 2, top + i * lhh), l, font=f, fill=255)
+    glow = glow.filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.GaussianBlur(28)).point(lambda v: int(v * 0.6))
+    bg.paste(Image.new("RGB", (W, H), (255, 255, 255)), (0, 0), glow)
+    d = ImageDraw.Draw(bg)
     for i, l in enumerate(lines):
         d.text(((W - d.textlength(l, font=f)) / 2, top + i * lhh), l, font=f, fill=(0, 0, 0))
     cf = ImageFont.truetype(FONT, 34)
