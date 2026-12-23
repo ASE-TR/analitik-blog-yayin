@@ -27,6 +27,21 @@ def wrap(d, text, f, maxw):
         else: out.append(cur); cur = w
     out.append(cur); return out
 
+def balance(d, lines, f):
+    """v3: aynı satır sayısında en dengeli bölünme (son satır tek kelime kalmaz, sayı satır başına düşmez)."""
+    from itertools import combinations
+    ws = " ".join(lines).split(); n = len(lines)
+    if n < 2 or len(ws) > 18: return lines
+    best = None
+    for cuts in combinations(range(1, len(ws)), n - 1):
+        b = (0,) + cuts + (len(ws),)
+        ls = [" ".join(ws[b[i]:b[i + 1]]) for i in range(n)]
+        wmax = max(d.textlength(l, font=f) for l in ls)
+        if wmax > 1200: continue
+        score = wmax + 400 * sum(l[0].isdigit() for l in ls[1:])  # "Law / 4734" gibi kopukluk olmasın
+        if best is None or score < best[0]: best = (score, ls)
+    return best[1] if best else lines
+
 def make(foto, title, label, out):
     bg = ImageOps.fit(Image.open(os.path.join(A, "fotolar", f"{foto}.jpg")).convert("RGB"), (W, H), Image.LANCZOS)
     bg = ImageOps.autocontrast(bg.filter(ImageFilter.GaussianBlur(1.2)), cutoff=1)
@@ -44,6 +59,10 @@ def make(foto, title, label, out):
         f = ImageFont.truetype(FONT, size); lines = wrap(d, title, f, 1120)
         if (len(lines) <= 4 and all(d.textlength(l, font=f) <= 1200 for l in lines)) or size <= 50: break
         size -= 4
+    # v3: başlık "A: B" ise iki parçayı ayrı satır öbekleri olarak dengele; olmazsa tüm başlığı dengele
+    parts = [s.strip() for s in title.replace(": ", ":\n").split("\n")]
+    seg = [balance(d, wrap(d, s, f, 1120), f) for s in parts]
+    lines = [l for s in seg for l in s] if len(parts) > 1 and sum(map(len, seg)) <= 4 else balance(d, lines, f)
     lhh = int(size * 1.25); top = 245 + (480 - lhh * len(lines)) // 2
     # v2: başlığın arkasına geniş, yumuşak beyaz parıltı (fotoğraf dokusu harflerle yarışmasın)
     glow = Image.new("L", (W, H), 0); gd = ImageDraw.Draw(glow)

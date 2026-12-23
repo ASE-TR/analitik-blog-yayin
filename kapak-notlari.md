@@ -20,3 +20,4 @@ Fikir havuzu (sırayla ya da gerekene göre):
 ## Kayıt
 - 2026-12-14 · v1: kapak.py (1440×810, JPEG 0.88, 4× örneklenmiş yuvarlak köşeler, etiket metni ölçüye göre ortalı).
 - 2026-12-16 · v2: Başlığın arkasına geniş, yumuşak beyaz parıltı (harf maskesi 31 px genişletilip 28 px bulanıklaştırıldı, %60 yoğunluk). Fotoğraf dokusu harflerin arkasında bastırıldı, şablon kimliği aynı. Önceki kapakla (v1) yan yana bakıldı, okunurluk daha iyi.
+- 2026-12-23 · v3: Dengeli satır bölme. Başlık "A: B" biçimindeyse iki nokta üst üsteden sonra satır kırılır ve her parça kendi içinde dengelenir; değilse aynı satır sayısında en dengeli bölünme seçilir. Son satırda tek kelime kalmaz, sayı satır başına düşmez ("Law / 4734" yok). Eski sürümle yan yana bakıldı: "... Does Not / Apply" yerine "IFI-Funded Tenders in Turkey: / When Law 4734 / Does Not Apply". 2026-12-16 kapağı aynı kalıyor (geriye dönük değişiklik yok).
