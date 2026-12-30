@@ -42,6 +42,14 @@ def balance(d, lines, f):
         if best is None or score < best[0]: best = (score, ls)
     return best[1] if best else lines
 
+def shadow(bg, mask, xy, blur=10, dy=5, alpha=0.28):
+    """v4: logo kutusu ve etiket altına çok ince, yumuşak lacivert gölge (zeminden hafifçe ayrılsın)."""
+    pad = blur * 3
+    m = Image.new("L", (mask.width + 2 * pad, mask.height + 2 * pad), 0)
+    m.paste(mask, (pad, pad))
+    m = m.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * alpha))
+    bg.paste(Image.new("RGB", m.size, (10, 35, 80)), (xy[0] - pad, xy[1] - pad + dy), m)
+
 def make(foto, title, label, out):
     bg = ImageOps.fit(Image.open(os.path.join(A, "fotolar", f"{foto}.jpg")).convert("RGB"), (W, H), Image.LANCZOS)
     bg = ImageOps.autocontrast(bg.filter(ImageFilter.GaussianBlur(1.2)), cutoff=1)
@@ -52,7 +60,9 @@ def make(foto, title, label, out):
     s = min((lw - 100) / logo.width, (lh - 56) / logo.height)
     logo = logo.resize((int(logo.width * s), int(logo.height * s)), Image.LANCZOS)
     pill.alpha_composite(logo, ((lw - logo.width) // 2, (lh - logo.height) // 2))
-    bg.paste(pill.convert("RGB"), (lx, 35), rmask(lw, lh, 32))
+    pm = rmask(lw, lh, 32)
+    shadow(bg, pm, (lx, 35))
+    bg.paste(pill.convert("RGB"), (lx, 35), pm)
     d = ImageDraw.Draw(bg)
     size = 84
     while True:
@@ -78,7 +88,9 @@ def make(foto, title, label, out):
     cw, ch = (bb[2] - bb[0]) + 96, 60
     cp = grad(cw, ch)
     ImageDraw.Draw(cp).text((44 - bb[0], (ch - (bb[3] - bb[1])) // 2 - bb[1]), label, font=cf, fill="white")
-    bg.paste(cp, (0, H - ch), rmask(cw, ch, 30, square_left=True))
+    cm = rmask(cw, ch, 30, square_left=True)
+    shadow(bg, cm, (0, H - ch), blur=8, dy=-3, alpha=0.24)
+    bg.paste(cp, (0, H - ch), cm)
     bg.save(out, "JPEG", quality=88, optimize=True, progressive=True)
 
 if __name__ == "__main__":
