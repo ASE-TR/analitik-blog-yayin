@@ -12,3 +12,6 @@ analitikulasim.com/blog için yayın kuyruğu. Sitedeki "Analitik Blog Yayın" e
 Bir yazı bir kez yayınlanır; sonra yapılan değişiklikler siteye taşınmaz (düzeltme WordPress'te yapılır). Aynı slug sitede varsa atlanır.
 
 Fotoğraflar: `assets/fotolar/<ID>.jpg` (ID = WordPress medya ID'si). Eklenti: `assets/analitik-blog-yayin.zip`.
+
+## Dikkat
+- `seo_baslik` ve `meta` içinde `%` işareti kullanma (Yoast `%%...%%` değişkeni sanıp siliyor: "%10 ve %20" → boş). Yerine "yüzde 10" yaz.
