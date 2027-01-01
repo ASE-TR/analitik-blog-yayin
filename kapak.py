@@ -1,6 +1,7 @@
 """Analitik blog kapağı. Kullanım:
 python3 kapak.py FOTO_ID "Kapak başlığı" "Etiket" cikti.jpg
-FOTO_ID: assets/fotolar/<ID>.jpg (WordPress medya ID'si ile aynı)."""
+FOTO_ID: assets/fotolar/<ID>.jpg (WordPress medya ID'si ile aynı).
+İsteğe bağlı 5. argüman (v5): başlıkta lacivert vurgulanacak kilit ifade, ör. "Süre Uzatımı"."""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 H0 = os.path.dirname(os.path.abspath(__file__))
@@ -50,7 +51,7 @@ def shadow(bg, mask, xy, blur=10, dy=5, alpha=0.28):
     m = m.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * alpha))
     bg.paste(Image.new("RGB", m.size, (10, 35, 80)), (xy[0] - pad, xy[1] - pad + dy), m)
 
-def make(foto, title, label, out):
+def make(foto, title, label, out, accent=None):
     bg = ImageOps.fit(Image.open(os.path.join(A, "fotolar", f"{foto}.jpg")).convert("RGB"), (W, H), Image.LANCZOS)
     bg = ImageOps.autocontrast(bg.filter(ImageFilter.GaussianBlur(1.2)), cutoff=1)
     bg = Image.blend(bg, Image.new("RGB", (W, H), (255, 255, 255)), 0.72)
@@ -81,8 +82,14 @@ def make(foto, title, label, out):
     glow = glow.filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.GaussianBlur(28)).point(lambda v: int(v * 0.6))
     bg.paste(Image.new("RGB", (W, H), (255, 255, 255)), (0, 0), glow)
     d = ImageDraw.Draw(bg)
+    # v5: kilit ifade lacivert (#024EAE), geri kalan siyah; kelime kelime çizilir, satır ortası aynı kalır
+    acc = set(accent.lower().split()) if accent else set()
     for i, l in enumerate(lines):
-        d.text(((W - d.textlength(l, font=f)) / 2, top + i * lhh), l, font=f, fill=(0, 0, 0))
+        x = (W - d.textlength(l, font=f)) / 2; sp = d.textlength(" ", font=f)
+        for j, w in enumerate(l.split()):
+            col = C2 if w.lower().strip("?:,.") in acc else (0, 0, 0)
+            d.text((x, top + i * lhh), w, font=f, fill=col)
+            x += d.textlength(w, font=f) + sp
     cf = ImageFont.truetype(FONT, 34)
     bb = d.textbbox((0, 0), label, font=cf)
     cw, ch = (bb[2] - bb[0]) + 96, 60
@@ -94,4 +101,4 @@ def make(foto, title, label, out):
     bg.save(out, "JPEG", quality=88, optimize=True, progressive=True)
 
 if __name__ == "__main__":
-    make(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+    make(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else None)
